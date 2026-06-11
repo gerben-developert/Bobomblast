@@ -1,0 +1,17 @@
+{
+  "name": "Bobomblast Kampioenschap",
+  "short_name": "Bobomblast",
+  "description": "Het officiële kart-kampioenschap van Donkey Mobile. Sprints, klassementen en paddock-nieuws.",
+  "lang": "nl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#15151C",
+  "theme_color": "#15151C",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

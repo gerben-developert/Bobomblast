@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Bobomblast</title>
+<meta name="description" content="Het officiële kart-kampioenschap van Donkey Mobile. Live klassementen en paddock-nieuws.">
+<meta name="theme-color" content="#15151C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bobomblast">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Condensed:ital,wght@0,500;0,700;0,800;1,600;1,800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --asfalt:#15151C; --pit:#1F1F2A; --pit2:#191923; --lijn:#2E2E3C; --wit:#F5F4F0;
+  --grijs:#9A99A8; --rood:#E4002B; --geel:#FFB800; --groen:#00C26E; --blauw:#3D7BFF;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; background:var(--asfalt); color:var(--wit);
+  font-family:'Barlow',system-ui,sans-serif; overscroll-behavior-y:none;}
+body{min-height:100vh; min-height:100dvh;}
+.display{font-family:'Bungee',cursive;}
+.checker{background-image:conic-gradient(#fff 0 25%, #0e0e14 0 50%, #fff 0 75%, #0e0e14 0); background-size:18px 18px;}
+
+header{position:sticky; top:0; z-index:20; background:rgba(21,21,28,.92);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--lijn); padding-top:var(--sat);}
+.checkstrip{height:8px;}
+.head-inner{max-width:760px; margin:0 auto; padding:12px 16px 10px; position:relative;}
+.eyebrow{color:var(--geel); font-weight:700; letter-spacing:3px; font-size:11px; font-family:'Barlow Condensed';}
+h1.logo{margin:0; font-size:clamp(24px,6vw,34px); line-height:1.05;}
+h1.logo .rd{color:var(--rood);}
+.head-sub{color:var(--grijs); font-size:13px; margin-top:3px;}
+.head-sub b{color:var(--wit);}
+.livedot{position:absolute; top:14px; right:16px; display:flex; align-items:center; gap:6px;
+  font-size:11px; font-weight:700; letter-spacing:1px; font-family:'Barlow Condensed'; color:var(--grijs);}
+.livedot .d{width:9px; height:9px; border-radius:50%; background:var(--grijs);}
+.livedot.on{color:var(--groen);}
+.livedot.on .d{background:var(--groen); box-shadow:0 0 8px var(--groen); animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+main{max-width:760px; margin:0 auto; padding:16px 14px calc(86px + var(--sab));
+  display:flex; flex-direction:column; gap:13px;}
+.card{background:var(--pit); border:1px solid var(--lijn); border-radius:16px; padding:16px;}
+.card.accent{border-color:var(--rood);}
+.card-title{font-family:'Barlow Condensed'; font-weight:800; font-size:17px;
+  letter-spacing:1.2px; margin:0 0 10px; text-transform:uppercase;}
+.muted{color:var(--grijs); font-size:13px;}
+.small{font-size:12px;}
+
+.btn{font-family:'Barlow Condensed'; font-weight:700; letter-spacing:1px;
+  text-transform:uppercase; border:none; border-radius:11px; padding:13px 18px;
+  cursor:pointer; font-size:16px; transition:transform .08s, opacity .15s; color:var(--wit);}
+.btn:active{transform:scale(.97);}
+.btn:disabled{opacity:.35;}
+.btn.red{background:var(--rood);}
+.btn.ghost{background:transparent; color:var(--grijs); border:1px solid var(--lijn);}
+.btn.full{width:100%;}
+.btn.sm{padding:8px 12px; font-size:13px; border-radius:9px;}
+
+.chips{display:flex; flex-wrap:wrap; gap:8px;}
+.chip{display:flex; align-items:center; gap:8px; padding:10px 13px; border-radius:11px;
+  border:2px solid var(--lijn); background:var(--pit2); cursor:pointer; font-weight:600;
+  font-size:15px; color:var(--wit); transition:border-color .15s; font-family:'Barlow';}
+.chip.sel{border-color:var(--geel); background:#26261c;}
+.chip .dot{width:12px; height:12px; border-radius:3px; flex:none;}
+.posrow{display:flex; align-items:center; gap:9px; padding:9px 10px; border-radius:10px;}
+.posrow:nth-child(odd){background:rgba(255,255,255,.025);}
+.posrow .pname{flex:1; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.posbtn{width:40px; height:40px; border-radius:10px; border:2px solid var(--lijn);
+  background:transparent; color:var(--grijs); font-family:'Barlow Condensed';
+  font-weight:800; font-size:18px; cursor:pointer; flex:none;}
+.posbtn.on{border-color:var(--geel); color:#15151C; background:var(--geel);}
+
+.row{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; font-size:15px;}
+.row:nth-child(even){background:rgba(255,255,255,.025);}
+.row .rank{width:24px; font-family:'Barlow Condensed'; font-weight:800; color:var(--grijs); flex:none;}
+.row .rank.top{color:var(--geel);}
+.row .dot{width:12px; height:12px; border-radius:3px; flex:none;}
+.row .name{flex:1; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.row .pts{color:var(--geel); font-weight:700; min-width:56px; text-align:right;}
+.badge{font-size:11px; padding:2px 7px; border-radius:6px; font-weight:700; white-space:nowrap;}
+.badge.ok{background:rgba(0,194,110,.15); color:var(--groen);}
+.badge.no{background:rgba(154,153,168,.12); color:var(--grijs);}
+
+.podium{display:flex; align-items:flex-end; justify-content:center; gap:8px; padding-top:4px;}
+.pod{width:30%; text-align:center; min-width:0;}
+.pod .em{font-size:26px;}
+.pod .nm{font-family:'Barlow Condensed'; font-weight:800; font-size:15px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.pod .pt{color:var(--geel); font-weight:700; font-size:13px;}
+.pod .blok{border-radius:9px 9px 0 0; margin-top:6px; display:flex; align-items:center; justify-content:center;}
+.pod .blok span{font-family:'Bungee'; font-size:20px; color:var(--rood); text-shadow:0 0 6px #fff;}
+
+input[type=text],input[type=password]{background:#0f0f16; border:1px solid var(--lijn); color:var(--wit);
+  border-radius:11px; padding:12px 14px; font-size:16px; width:100%; font-family:'Barlow';}
+input:focus{outline:2px solid var(--blauw); border-color:transparent;}
+.inputrow{display:flex; gap:8px; margin-bottom:12px;}
+
+.preview{margin-top:12px; padding:12px; background:#0f0f16; border-radius:11px; font-size:14px;}
+.preview div{display:flex; justify-content:space-between; padding:2px 0;}
+.preview b{color:var(--geel);}
+
+.news{animation:slideIn .3s ease;}
+.news .src{color:var(--rood); font-weight:700; letter-spacing:2px; font-size:11px; font-family:'Barlow Condensed';}
+.news h2{margin:6px 0 8px; font-size:23px; font-weight:800; font-style:italic; line-height:1.15; font-family:'Barlow Condensed';}
+.news .lead{font-weight:700; margin:0 0 8px; font-size:15px;}
+.news .body{color:#CFCEDA; margin:0; font-size:15px; line-height:1.55; white-space:pre-wrap;}
+.news .byline{color:var(--grijs); font-size:12px; margin-top:10px;}
+@keyframes slideIn{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important;}}
+
+nav{position:fixed; bottom:0; left:0; right:0; z-index:30;
+  background:rgba(25,25,35,.95); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--lijn); padding-bottom:var(--sab);}
+.nav-inner{max-width:760px; margin:0 auto; display:flex;}
+.navbtn{flex:1; padding:9px 2px 8px; border:none; background:transparent; color:var(--grijs);
+  cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px;
+  font-family:'Barlow Condensed'; font-weight:700; font-size:11.5px; letter-spacing:1px; text-transform:uppercase;}
+.navbtn .ic{font-size:21px; line-height:1; filter:grayscale(1) opacity(.6);}
+.navbtn.active{color:var(--wit);}
+.navbtn.active .ic{filter:none;}
+.navbtn.active::after{content:""; width:22px; height:3px; background:var(--rood); border-radius:2px; margin-top:2px;}
+
+.toast{position:fixed; bottom:calc(78px + var(--sab)); left:50%; transform:translateX(-50%);
+  background:var(--geel); color:#15151C; font-weight:700; padding:11px 18px; border-radius:12px;
+  box-shadow:0 6px 24px rgba(0,0,0,.5); z-index:60; max-width:90vw; text-align:center; animation:slideIn .25s ease;}
+.modal-bg{position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:70; display:flex;
+  align-items:center; justify-content:center; padding:20px;}
+.modal{background:var(--pit); border:1px solid var(--lijn); border-radius:16px; padding:20px; max-width:380px; width:100%;}
+.modal h3{margin:0 0 8px; font-family:'Barlow Condensed'; font-size:20px;}
+.modal .acts{display:flex; gap:8px; margin-top:16px;}
+
+.gate{min-height:100vh; min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:24px;}
+.gate-card{max-width:380px; width:100%; text-align:center;}
+.gate-card .icon{width:84px; height:84px; border-radius:20px; margin:0 auto 16px; display:block;}
+.gate-card h2{font-family:'Bungee'; font-size:26px; margin:0 0 4px;}
+.gate-card h2 .rd{color:var(--rood);}
+.gate-card p{color:var(--grijs); font-size:14px; margin:0 0 18px;}
+.gate-card input{text-align:center; margin-bottom:10px;}
+.gate-err{color:#ff5c77; font-size:13px; min-height:18px; margin-bottom:6px;}
+.offlinebar{background:#3a2a12; border:1px solid #6b4a1a; color:#ffd27a; border-radius:12px;
+  padding:10px 14px; font-size:13px;}
+
+.empty{text-align:center; color:var(--grijs); padding:8px 0;}
+.empty .big{font-size:38px;}
+hr.thin{border:none; border-top:1px solid var(--lijn); margin:14px 0;}
+.settingsrow{display:flex; align-items:center; gap:10px; padding:8px 0;}
+.settingsrow .lbl{flex:1;}
+code.blok{display:block; background:#0f0f16; border:1px solid var(--lijn); border-radius:10px;
+  padding:12px; font-size:12.5px; overflow-x:auto; white-space:pre; text-align:left; color:#CFCEDA; line-height:1.5;}
+.loading{min-height:100vh; min-height:100dvh; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px;}
+.spin{font-size:46px; animation:rot 1s linear infinite; display:inline-block;}
+@keyframes rot{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   BOBOMBLAST KAMPIOENSCHAP v2 — Donkey Mobile · LIVE EDITIE
+   Toegangscode + accounts + realtime sync via Supabase.
+   Punten: P1=5, P2=3, P3=2, P4=1. Gelijk = gemiddelde punten.
+   Sprintwinst vereist minimaal 4 gespeelde potjes.
+   ============================================================ */
+
+/* >>>>>>>>>>>>>>>>>>>>  INSTELLINGEN  <<<<<<<<<<<<<<<<<<<<
+   1. Maak een gratis project op supabase.com
+   2. Plak hieronder de Project URL en de anon/public key
+      (Supabase dashboard → Settings → API)
+   3. De toegangscode is nu: donkeygp
+      (wil je een andere? vraag Claude om een nieuwe ACCESS_HASH) */
+const CONFIG = {
+  SUPABASE_URL: "https://pvgpcmlmfbtphaqpvmqt.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_x96AVc6sLjxNjA4cJLBrIw_i2M_wHef",
+  ACCESS_HASH: "4dc986f01f51c418aff324414ea42ad67979d897c4ce238cdbf33983e3c04a3c"
+};
+/* >>>>>>>>>>>>>>>>>>>>>>>>>><<<<<<<<<<<<<<<<<<<<<<<<<<<<< */
+
+const POINTS=[5,3,2,1];
+const MIN_RACES=4;
+const COLORS=["#E4002B","#3D7BFF","#FFB800","#00C26E","#8E44AD","#FF6B1A","#00B5CC","#E91E8C","#A1887F","#78909C"];
+const EMOJI=["🏎️","🛺","🚜","🛵","🚙","🚐","🛻","🚒","🚓","🚕"];
+const AUTH_KEY="bobomblast:auth";
+const USER_KEY="bobomblast:user";
+const CACHE_KEY="bobomblast:cache";
+
+let sb=null;
+let S={players:[],sprints:[],races:[],news:[]};
+let screen="loading";          // loading | setup | gate | name | app
+let tab="invoeren";
+let online=false;
+let sel=[]; let pos={};
+let confirmModal=null;
+let user=null;                 // {name}
+let gateError="";
+
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const byId=id=>S.players.find(p=>p.id===id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtPts=p=>Number.isInteger(p)?String(p):String(Math.round(p*10)/10).replace(".",",");
+const fmtDate=iso=>{try{return new Date(iso).toLocaleDateString("nl-NL",{day:"numeric",month:"short"});}catch(e){return"";}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+async function sha256(s){
+  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+/* ---------- kernlogica (ongewijzigd en getest) ---------- */
+function computeResults(entries){
+  const sorted=[...entries].sort((a,b)=>a.pos-b.pos);
+  const groups=[];
+  for(const e of sorted){
+    const last=groups[groups.length-1];
+    if(last&&last.pos===e.pos) last.items.push(e); else groups.push({pos:e.pos,items:[e]});
+  }
+  let cursor=0; const out=[];
+  for(const g of groups){
+    const n=g.items.length;
+    const slice=POINTS.slice(cursor,cursor+n);
+    const avg=slice.reduce((a,b)=>a+b,0)/n;
+    for(const e of g.items) out.push({playerId:e.playerId,name:byId(e.playerId)?.name||"?",rank:cursor+1,tied:n>1,points:avg});
+    cursor+=n;
+  }
+  return out;
+}
+function activeSprint(){return S.sprints.find(s=>s.status==="active")||null;}
+function sprintRaces(sprintId){return S.races.filter(r=>r.sprintId===sprintId);}
+function sprintStandings(sprintId){
+  const map={};
+  for(const r of sprintRaces(sprintId)) for(const res of r.results){
+    if(!map[res.playerId]) map[res.playerId]={points:0,races:0,wins:0,name:res.name};
+    map[res.playerId].points+=res.points; map[res.playerId].races++;
+    if(res.rank===1&&!res.tied) map[res.playerId].wins++;
+  }
+  return Object.entries(map).map(([playerId,v])=>{
+    const p=byId(playerId);
+    return {playerId,name:p?.name||v.name,color:p?.color||"#999",emoji:p?.emoji||"🏎️",
+      ...v,eligible:v.races>=MIN_RACES};
+  }).sort((a,b)=>b.points-a.points||b.wins-a.wins);
+}
+function yearStandings(){
+  const year=new Date().getFullYear(); const map={};
+  for(const p of S.players) map[p.id]={wins:0,points:0,races:0};
+  for(const s of S.sprints){
+    if(s.status!=="closed") continue;
+    if(new Date(s.startDate).getFullYear()!==year) continue;
+    for(const w of (s.winnerIds||[])) if(map[w]) map[w].wins++;
+  }
+  for(const r of S.races){
+    if(new Date(r.date).getFullYear()!==year) continue;
+    for(const res of r.results) if(map[res.playerId]){
+      map[res.playerId].points+=res.points; map[res.playerId].races++;}
+  }
+  return S.players.map(p=>({...p,...map[p.id]}))
+    .filter(p=>p.races>0||p.wins>0)
+    .sort((a,b)=>b.wins-a.wins||b.points-a.points);
+}
+
+/* ---------- de paddock-journalist ---------- */
+const J={
+  koppenWin:["{W} VERPULVERT DE CONCURRENTIE","{W} rijdt iedereen aan gort","Masterclass van {W} zindert na in de paddock","{W} pakt de volle buit, rest kijkt beteuterd","Demonstratie: {W} laat geen spaan heel van het veld","{W} wint met overmacht, crisisberaad bij de rest"],
+  koppenStreak:["ONGENAAKBAAR: {W} wint alweer ({N} op rij)","{W} niet te stoppen: zege nummer {N} op rij","Dynastie in wording: {W} pakt {N}e zege op rij"],
+  koppenLeider:["MACHTSWISSEL: {W} grijpt de leiding in {SPRINT}","{W} wipt over de concurrentie heen naar P1","Aardverschuiving in het klassement: {W} nieuwe leider"],
+  koppenTie:["FOTOFINISH! Punten gedeeld na bloedstollend duel","Niet uit elkaar te houden: gedeelde plek in {SPRINT}","Stewards grijpen in: punten worden gedeeld"],
+  leads:["De paddock van Donkey Mobile is nog niet bekomen van wat zich zojuist op het circuit afspeelde.","Wat een avond in Gouda: het potje van vandaag zal nog lang nadreunen in de kantine.","De bandenstapels waren er getuige van: dit potje gaat de boeken in.","Onder toeziend oog van een uitzinnig (denkbeeldig) publiek werd er weer geschiedenis geschreven."],
+  verslagWin:["{W} pakte vanaf de start het initiatief en gaf de leiding geen moment meer uit handen. {L} kwam als laatste over de streep en verdween direct met gebogen hoofd richting de koffieautomaat.","Met een verbluffende lijnkeuze en ijskoude items reed {W} naar een soevereine zege. Voor {L} restte de schamele troost van één punt en een hoop huiswerk.","{W} liet zien waarom de rest hem of haar stiekem vreest: een foutloze race van start tot finish. {L} sprak na afloop van 'sabotage' maar kon geen bewijs overleggen."],
+  verslagTie:["De fotofinish-commissie had er een dagtaak aan: {TIES} bleken simpelweg niet uit elkaar te houden en delen broederlijk de punten.","Na lang beraad besloten de stewards de punten te delen tussen {TIES}. Beide kampen claimden uiteraard de morele overwinning."],
+  quotesWin:["\"De kart voelde vandaag perfect aan. Dit is voor het team\", aldus een stralende {W}.","\"Ik rijd gewoon mijn eigen race. Dat de rest dat niet kan bijbenen is hun probleem\", grijnsde {W} na afloop.","\"We hebben in de simulator geoefend en dat betaalt zich nu uit\", verklaarde {W} cryptisch.","\"Geen woorden maar daden\", liet {W} optekenen, om vervolgens twintig minuten over de zege door te praten."],
+  quotesLos:["{L} reageerde gepikeerd: \"Mijn controller deed raar. Onderzoek loopt.\"","\"Dit zegt niets over de rest van de sprint\", beet {L} de verzamelde pers toe.","Uit het kamp van {L} klonk de roep om teamorders en een onafhankelijk stewardonderzoek.","{L} weigerde commentaar en verliet het circuit via de achteruitgang."],
+  analyse:["Analisten wijzen op de bandenkeuze als beslissende factor, al rijdt iedereen op exact dezelfde virtuele banden.","In de wandelgangen gonst het van de transfergeruchten, al is volstrekt onduidelijk waarheen iemand zou moeten transfereren.","Insiders melden dat er deze week extra getraind wordt tijdens de lunchpauze. De sprint is nog lang niet beslist.","De technische commissie onderzoekt nog of het juichen binnen de toegestane decibelgrens bleef."],
+};
+function joinNames(arr){
+  if(arr.length<=1) return arr[0]||"";
+  return arr.slice(0,-1).join(", ")+" en "+arr[arr.length-1];
+}
+function kwalifZin(names){
+  if(names.length===1)
+    return `Bonusnieuws uit het rekencentrum: ${names[0]} heeft met dit vierde potje de kwalificatiegrens bereikt en dingt nu officieel mee naar de sprintzege.`;
+  return `Bonusnieuws uit het rekencentrum: ${joinNames(names)} hebben met dit vierde potje de kwalificatiegrens bereikt en dingen nu officieel mee naar de sprintzege.`;
+}
+function buildArticle(race,before,after,sprintName){
+  const res=[...race.results].sort((a,b)=>a.rank-b.rank);
+  const winners=res.filter(r=>r.rank===1);
+  const W=winners.map(r=>r.name).join(" & ");
+  const last=res[res.length-1]; const L=last.name;
+  const tiedGroups=[]; const seen={};
+  for(const r of res){ if(r.tied){ (seen[r.rank]=seen[r.rank]||[]).push(r.name);}}
+  for(const k in seen) tiedGroups.push(seen[k].join(" en "));
+  let streak=0;
+  if(winners.length===1){
+    const wid=winners[0].playerId;
+    const mine=S.races.filter(r=>r.results.some(x=>x.playerId===wid));
+    for(let i=mine.length-1;i>=0;i--){
+      const me=mine[i].results.find(x=>x.playerId===wid);
+      if(me.rank===1&&!me.tied) streak++; else break;
+    }
+  }
+  const leaderChanged=before.length>0&&after.length>0&&before[0].playerId!==after[0].playerId
+    &&after[0].playerId===(winners[0]?.playerId);
+  const justQualified=after.filter(a=>a.races===MIN_RACES&&race.results.some(r=>r.playerId===a.playerId)).map(a=>a.name);
+
+  const ctx={W,L,N:streak,SPRINT:sprintName,TIES:tiedGroups.join(" en ")};
+  const fill=t=>t.replace(/\{(\w+)\}/g,(_,k)=>ctx[k]??"");
+
+  let kop;
+  if(tiedGroups.length&&winners.length>1) kop=pick(J.koppenTie);
+  else if(streak>=3) kop=pick(J.koppenStreak);
+  else if(leaderChanged) kop=pick(J.koppenLeider);
+  else kop=pick(J.koppenWin);
+
+  const parts=[];
+  parts.push(fill(winners.length>1?pick(J.verslagTie):pick(J.verslagWin)));
+  if(winners.length===1) parts.push(fill(pick(J.quotesWin)));
+  if(tiedGroups.length&&winners.length===1) parts.push(fill(pick(J.verslagTie)));
+  parts.push(fill(pick(J.quotesLos)));
+  if(justQualified.length) parts.push(kwalifZin(justQualified));
+  parts.push(fill(pick(J.analyse)));
+  if(after.length){
+    const lead=after[0];
+    const margin=after.length>1?lead.points-after[1].points:lead.points;
+    parts.push(`In de tussenstand van ${sprintName} voert ${lead.name} de troepen aan met ${fmtPts(lead.points)} punten`+
+      (after.length>1?`, een marge van ${fmtPts(margin)} op nummer twee.`:`.`)+
+      (lead.eligible?"":" Let wel: er zijn nog potjes nodig om de kwalificatiegrens van vier te halen."));
+  }
+  return {title:fill(kop),lead:pick(J.leads),body:parts.join("\n\n")};
+}
+
+/* ============================================================
+   DATA-LAAG — Supabase met realtime sync
+   ============================================================ */
+function rowToSprint(r){return {id:r.id,name:r.name,startDate:r.start_date,endDate:r.end_date,status:r.status,winnerIds:r.winner_ids||[],finalStandings:r.final_standings||[]};}
+function rowToRace(r){return {id:r.id,sprintId:r.sprint_id,date:r.date,results:r.results||[],enteredBy:r.entered_by||""};}
+function rowToNews(r){return {id:r.id,raceId:r.race_id,date:r.date,sprintName:r.sprint_name,title:r.title,lead:r.lead,body:r.body,enteredBy:r.entered_by||""};}
+
+async function fetchAll(){
+  const [p,s,r,n]=await Promise.all([
+    sb.from("players").select("*").order("created_at",{ascending:true}),
+    sb.from("sprints").select("*").order("start_date",{ascending:true}),
+    sb.from("races").select("*").order("date",{ascending:true}),
+    sb.from("news").select("*").order("date",{ascending:false}).limit(60),
+  ]);
+  for(const x of [p,s,r,n]) if(x.error) throw x.error;
+  S={
+    players:p.data.map(x=>({id:x.id,name:x.name,color:x.color,emoji:x.emoji})),
+    sprints:s.data.map(rowToSprint),
+    races:r.data.map(rowToRace),
+    news:n.data.map(rowToNews),
+  };
+  try{localStorage.setItem(CACHE_KEY,JSON.stringify(S));}catch(e){}
+}
+function loadCache(){
+  try{const raw=localStorage.getItem(CACHE_KEY); if(raw) S=JSON.parse(raw);}catch(e){}
+}
+let refreshTimer=null;
+function queueRefresh(){
+  clearTimeout(refreshTimer);
+  refreshTimer=setTimeout(async()=>{
+    try{await fetchAll(); render();}catch(e){console.error(e);}
+  },250);
+}
+function subscribe(){
+  sb.channel("bobomblast-live")
+    .on("postgres_changes",{event:"*",schema:"public"},()=>queueRefresh())
+    .subscribe(status=>{
+      online=(status==="SUBSCRIBED");
+      renderHeaderOnly();
+    });
+  window.addEventListener("online",()=>queueRefresh());
+}
+async function dbWrite(promise,okMsg){
+  try{
+    const {error}=await promise;
+    if(error) throw error;
+    await fetchAll(); render();
+    if(okMsg) toast(okMsg);
+    return true;
+  }catch(e){
+    console.error(e);
+    toast("⚠️ Niet gelukt. Check je verbinding.");
+    return false;
+  }
+}
+
+/* ---------- acties ---------- */
+async function addPlayer(){
+  const inp=document.getElementById("newPlayer");
+  const name=(inp?.value||"").trim();
+  if(!name) return;
+  if(S.players.some(p=>p.name.toLowerCase()===name.toLowerCase())){toast("Deze coureur bestaat al");return;}
+  const i=S.players.length;
+  await dbWrite(sb.from("players").insert({id:uid(),name,color:COLORS[i%COLORS.length],emoji:EMOJI[i%EMOJI.length]}),`${name} staat op de grid!`);
+}
+function removePlayer(id){
+  const p=byId(id); if(!p) return;
+  modal("Coureur verwijderen",`${esc(p.emoji)} <b>${esc(p.name)}</b> wordt uit de selectie gehaald. Gereden uitslagen blijven bewaard.`,async()=>{
+    sel=sel.filter(x=>x!==id); delete pos[id];
+    await dbWrite(sb.from("players").delete().eq("id",id),"Coureur verwijderd");
+  });
+}
+async function startSprint(){
+  const num=S.sprints.length+1;
+  await dbWrite(sb.from("sprints").insert({id:uid(),name:`Sprint ${num}`,start_date:new Date().toISOString(),status:"active",winner_ids:[],final_standings:[]}),`🏁 Sprint ${num} gestart!`);
+}
+function closeSprint(){
+  const sp=activeSprint(); if(!sp) return;
+  const st=sprintStandings(sp.id);
+  const eligible=st.filter(s=>s.eligible);
+  let winnerIds=[];
+  if(eligible.length){const top=eligible[0].points;
+    winnerIds=eligible.filter(s=>s.points===top).map(s=>s.playerId);}
+  const names=winnerIds.map(id=>byId(id)?.name).filter(Boolean);
+  modal(`${esc(sp.name)} afsluiten`,
+    winnerIds.length
+      ?`🏆 Winnaar: <b>${esc(names.join(" & "))}</b>. De sprintzege wordt bijgeschreven in het jaarklassement. Dit kan niet ongedaan worden gemaakt.`
+      :`Er is nog niemand met minimaal ${MIN_RACES} potjes. De sprint sluit dan af <b>zonder winnaar</b>. Weet je het zeker?`,
+    async()=>{
+      const ok=await dbWrite(sb.from("sprints").update({
+        status:"closed",end_date:new Date().toISOString(),winner_ids:winnerIds,
+        final_standings:st.map(({playerId,name,points,races})=>({playerId,name,points,races}))
+      }).eq("id",sp.id),
+      names.length?`🏆 ${sp.name} gewonnen door ${names.join(" & ")}!`:`${sp.name} afgesloten`);
+      if(ok){tab="seizoen"; render();}
+    });
+}
+function togglePlayer(id){
+  if(!activeSprint()) return;
+  if(sel.includes(id)){sel=sel.filter(x=>x!==id); delete pos[id];}
+  else if(sel.length<4) sel.push(id);
+  render();
+}
+function setPos(id,p){pos[id]=p; render();}
+function raceValid(){return sel.length===4&&sel.every(id=>pos[id]>=1&&pos[id]<=4);}
+async function saveRace(){
+  const sp=activeSprint(); if(!raceValid()||!sp) return;
+  const btn=document.getElementById("saveRaceBtn"); if(btn) btn.disabled=true;
+  const before=sprintStandings(sp.id);
+  const results=computeResults(sel.map(playerId=>({playerId,pos:pos[playerId]})));
+  const race={id:uid(),sprintId:sp.id,date:new Date().toISOString(),results,enteredBy:user?.name||""};
+  // lokaal alvast doorrekenen voor het artikel
+  S.races.push(race);
+  const after=sprintStandings(sp.id);
+  S.races.pop();
+  const art=buildArticle(race,before,after,sp.name);
+  try{
+    const r1=await sb.from("races").insert({id:race.id,sprint_id:race.sprintId,date:race.date,results:race.results,entered_by:race.enteredBy});
+    if(r1.error) throw r1.error;
+    const r2=await sb.from("news").insert({id:uid(),race_id:race.id,date:race.date,sprint_name:sp.name,title:art.title,lead:art.lead,body:art.body,entered_by:race.enteredBy});
+    if(r2.error) throw r2.error;
+    sel=[]; pos={};
+    await fetchAll(); render();
+    toast("✅ Potje opgeslagen · 📰 vers nieuws!");
+  }catch(e){
+    console.error(e);
+    if(btn) btn.disabled=false;
+    toast("⚠️ Opslaan mislukt. Check je verbinding.");
+  }
+}
+function deleteLastRace(){
+  const sp=activeSprint(); if(!sp) return;
+  const races=sprintRaces(sp.id); if(!races.length) return;
+  const last=races[races.length-1];
+  modal("Laatste potje verwijderen","De uitslag van het laatst ingevoerde potje (en het bijbehorende nieuwsbericht) wordt geschrapt.",async()=>{
+    await sb.from("news").delete().eq("race_id",last.id);
+    await dbWrite(sb.from("races").delete().eq("id",last.id),"Potje verwijderd");
+  });
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`bobomblast-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast("Backup gedownload");
+}
+function switchUser(){
+  localStorage.removeItem(USER_KEY);
+  user=null; screen="name"; render();
+}
+function logout(){
+  localStorage.removeItem(AUTH_KEY);
+  localStorage.removeItem(USER_KEY);
+  user=null; screen="gate"; render();
+}
+
+/* ---------- inloggen ---------- */
+async function tryGate(){
+  const inp=document.getElementById("gatePw");
+  const pw=(inp?.value||"").trim().toLowerCase();
+  if(!pw) return;
+  const h=await sha256(pw);
+  if(h===CONFIG.ACCESS_HASH){
+    localStorage.setItem(AUTH_KEY,"ok");
+    gateError="";
+    screen=user?"app":"name";
+    render();
+  }else{
+    gateError="Verkeerde code. Vraag het de wedstrijdleiding.";
+    render();
+    document.getElementById("gatePw")?.focus();
+  }
+}
+function trySetName(){
+  const inp=document.getElementById("nameInp");
+  const name=(inp?.value||"").trim();
+  if(!name||name.length<2){return;}
+  user={name};
+  localStorage.setItem(USER_KEY,JSON.stringify(user));
+  screen="app"; render();
+  toast(`Welkom in de paddock, ${name}!`);
+}
+function pickName(n){
+  user={name:n};
+  localStorage.setItem(USER_KEY,JSON.stringify(user));
+  screen="app"; render();
+  toast(`Welkom terug, ${n}!`);
+}
+
+/* ---------- UI helpers ---------- */
+function toast(msg){
+  let host=document.getElementById("toastHost");
+  if(!host){host=document.createElement("div");host.id="toastHost";document.body.appendChild(host);}
+  host.innerHTML=`<div class="toast">${esc(msg)}</div>`;
+  clearTimeout(toast._t);
+  toast._t=setTimeout(()=>host.innerHTML="",3200);
+}
+function modal(title,html,onYes){
+  confirmModal={title,html,onYes}; renderModal();
+}
+function renderModal(){
+  let host=document.getElementById("modalHost");
+  if(!host){host=document.createElement("div");host.id="modalHost";document.body.appendChild(host);}
+  if(!confirmModal){host.innerHTML="";return;}
+  host.innerHTML=`<div class="modal-bg" id="mBg"><div class="modal">
+      <h3>${esc(confirmModal.title)}</h3>
+      <div class="muted" style="font-size:14px">${confirmModal.html}</div>
+      <div class="acts">
+        <button class="btn red" id="mYes">Bevestigen</button>
+        <button class="btn ghost" id="mNo">Annuleren</button>
+      </div></div></div>`;
+  document.getElementById("mBg").onclick=(e)=>{if(e.target.id==="mBg"){confirmModal=null;renderModal();}};
+  document.getElementById("mYes").onclick=()=>{const f=confirmModal.onYes; confirmModal=null; renderModal(); f();};
+  document.getElementById("mNo").onclick=()=>{confirmModal=null; renderModal();};
+}
+
+/* ---------- schermen ---------- */
+const TABS=[["invoeren","🏁","Invoeren"],["sprint","📊","Sprint"],["seizoen","🏆","Seizoen"],["nieuws","📰","Nieuws"]];
+
+function render(){
+  const app=document.getElementById("app");
+  if(screen==="loading"){
+    app.innerHTML=`<div class="loading"><span class="spin">🏎️</span>
+      <div style="font-family:'Barlow Condensed';font-weight:700;letter-spacing:2px">BANDEN WARMDRAAIEN…</div></div>`;
+    return;
+  }
+  if(screen==="setup"){app.innerHTML=viewSetup();return;}
+  if(screen==="gate"){app.innerHTML=viewGate();
+    setTimeout(()=>document.getElementById("gatePw")?.focus(),50);return;}
+  if(screen==="name"){app.innerHTML=viewName();
+    setTimeout(()=>document.getElementById("nameInp")?.focus(),50);return;}
+  // app
+  app.innerHTML=`
+    <header>
+      <div class="checkstrip checker"></div>
+      <div class="head-inner">
+        <div class="eyebrow">DONKEY MOBILE · INTERNE GRAND PRIX</div>
+        <h1 class="logo display">BOBOM<span class="rd">BLAST</span></h1>
+        <div class="head-sub" id="headSub">${headSub()}</div>
+        <div class="livedot ${online?"on":""}" id="liveDot"><span class="d"></span>${online?"LIVE":"OFFLINE"}</div>
+      </div>
+    </header>
+    <main id="main">${
+      tab==="invoeren"?viewInvoeren():
+      tab==="sprint"?viewSprint():
+      tab==="seizoen"?viewSeizoen():viewNieuws()
+    }</main>
+    <nav><div class="nav-inner">${TABS.map(([k,ic,lbl])=>
+      `<button class="navbtn ${tab===k?"active":""}" onclick="tab='${k}';render()">
+        <span class="ic">${ic}</span>${lbl}</button>`).join("")}</div></nav>`;
+}
+function renderHeaderOnly(){
+  const d=document.getElementById("liveDot");
+  if(d){d.className="livedot "+(online?"on":""); d.innerHTML=`<span class="d"></span>${online?"LIVE":"OFFLINE"}`;}
+  const h=document.getElementById("headSub"); if(h) h.innerHTML=headSub();
+}
+function headSub(){
+  const sp=activeSprint();
+  return sp
+    ?`🏁 <b>${esc(sp.name)}</b> · ${sprintRaces(sp.id).length} potjes · 👤 ${esc(user?.name||"")}`
+    :`Geen actieve sprint · 👤 ${esc(user?.name||"")}`;
+}
+
+function viewSetup(){
+  return `<div class="gate"><div class="gate-card" style="max-width:520px">
+    <img class="icon" src="icon-192.png" alt="">
+    <h2>BOBOM<span class="rd">BLAST</span></h2>
+    <p>Bijna klaar! De app heeft nog een gratis Supabase-database nodig voor live sync. Eenmalig instellen:</p>
+    <code class="blok">1. Ga naar supabase.com → New project (gratis)
+2. SQL Editor → plak setup.sql → Run
+3. Settings → API → kopieer URL + anon key
+4. Plak beide bovenin index.html (CONFIG)
+5. Commit index.html opnieuw naar GitHub</code>
+    <p style="margin-top:14px">Daarna werkt alles live op alle toestellen.</p>
+  </div></div>`;
+}
+function viewGate(){
+  return `<div class="gate"><div class="gate-card">
+    <img class="icon" src="icon-192.png" alt="">
+    <h2>BOBOM<span class="rd">BLAST</span></h2>
+    <p>Het officiële kart-kampioenschap van Donkey Mobile.<br>Voer de toegangscode in.</p>
+    <input type="password" id="gatePw" placeholder="Toegangscode" autocomplete="off"
+      onkeydown="if(event.key==='Enter')tryGate()">
+    <div class="gate-err">${esc(gateError)}</div>
+    <button class="btn red full" onclick="tryGate()">🏁 Naar de paddock</button>
+  </div></div>`;
+}
+function viewName(){
+  const names=[...new Set([
+    ...S.players.map(p=>p.name),
+  ])];
+  return `<div class="gate"><div class="gate-card">
+    <img class="icon" src="icon-192.png" alt="">
+    <h2>WIE BEN <span class="rd">JIJ?</span></h2>
+    <p>Je naam wordt onthouden op dit toestel en staat bij alles wat je invoert.</p>
+    ${names.length?`<div class="chips" style="justify-content:center;margin-bottom:14px">${
+      names.map(n=>`<button class="chip" onclick="pickName('${esc(n).replace(/'/g,"\\'")}')">${esc(n)}</button>`).join("")
+    }</div><p class="muted small">Of typ een nieuwe naam:</p>`:""}
+    <input type="text" id="nameInp" placeholder="Je naam" autocomplete="off" maxlength="24"
+      onkeydown="if(event.key==='Enter')trySetName()">
+    <div style="height:10px"></div>
+    <button class="btn red full" onclick="trySetName()">Start je motor</button>
+  </div></div>`;
+}
+
+function viewInvoeren(){
+  const sp=activeSprint();
+  let html=online?"":`<div class="offlinebar">📡 Geen live verbinding. Je ziet de laatst bekende stand; invoeren lukt pas weer met verbinding.</div>`;
+  if(!sp){
+    html+=`<div class="card" style="text-align:center">
+      <div style="font-size:40px">🚦</div>
+      <p class="muted" style="margin:8px 0 14px">Er loopt nog geen sprint. Start een nieuwe sprint van 2 weken.</p>
+      <button class="btn red" onclick="startSprint()">Start nieuwe sprint</button></div>`;
+  }
+  html+=`<div class="card">
+    <h2 class="card-title">Coureurs (${S.players.length})</h2>
+    <div class="inputrow">
+      <input type="text" id="newPlayer" placeholder="Naam nieuwe coureur…" onkeydown="if(event.key==='Enter')addPlayer()">
+      <button class="btn ghost" style="white-space:nowrap" onclick="addPlayer()">+ Erbij</button>
+    </div>
+    ${S.players.length===0?`<div class="muted">Voeg eerst je collega's toe.</div>`:""}
+    <div class="chips">${S.players.map(p=>{
+      const isSel=sel.includes(p.id);
+      return `<button class="chip ${isSel?"sel":""}" onclick="togglePlayer('${p.id}')">
+        <span class="dot" style="background:${p.color}"></span>${esc(p.emoji)} ${esc(p.name)}</button>`;
+    }).join("")}</div>
+    ${sp?`<div class="muted small" style="margin-top:10px">Selecteer de 4 deelnemers van dit potje (${sel.length}/4).</div>`:""}
+  </div>`;
+
+  if(sp&&sel.length>0){
+    html+=`<div class="card">
+      <h2 class="card-title">Uitslag</h2>
+      <div class="muted small" style="margin-bottom:12px">Kies per coureur de finishpositie. Zelfde positie = gelijk geëindigd, punten worden gemiddeld.</div>
+      ${sel.map(id=>{const p=byId(id);
+        return `<div class="posrow"><span class="pname">${esc(p.emoji)} ${esc(p.name)}</span>
+          ${[1,2,3,4].map(n=>`<button class="posbtn ${pos[id]===n?"on":""}" onclick="setPos('${id}',${n})">${n}</button>`).join("")}
+        </div>`;}).join("")}
+      ${raceValid()?`<div class="preview">${
+        computeResults(sel.map(playerId=>({playerId,pos:pos[playerId]})))
+          .sort((a,b)=>a.rank-b.rank)
+          .map(r=>`<div><span>${r.rank}e ${r.tied?"(gedeeld)":""} · ${esc(r.name)}</span><b>${fmtPts(r.points)} pnt</b></div>`).join("")
+      }</div>`:""}
+      <button class="btn red full" id="saveRaceBtn" style="margin-top:14px" ${raceValid()?"":"disabled"} onclick="saveRace()">🏁 Potje opslaan</button>
+      <div class="muted small" style="margin-top:8px;text-align:center">Wordt ingevoerd door ${esc(user?.name||"")}</div>
+    </div>`;
+  }
+  return html;
+}
+
+function viewSprint(){
+  const sp=activeSprint();
+  if(!sp) return `<div class="card muted">Geen actieve sprint. Start er één op het Invoeren-tabblad.</div>`;
+  const st=sprintStandings(sp.id);
+  const races=sprintRaces(sp.id);
+  const podium=st.slice(0,3);
+  let html="";
+  if(podium.length){
+    html+=`<div class="card" style="padding-bottom:0;overflow:hidden"><div class="podium">
+      ${[1,0,2].map(idx=>{
+        const s=podium[idx];
+        if(!s) return `<div class="pod"></div>`;
+        const h=idx===0?84:idx===1?60:44;
+        return `<div class="pod"><div class="em">${esc(s.emoji)}</div>
+          <div class="nm">${esc(s.name)}</div><div class="pt">${fmtPts(s.points)} pnt</div>
+          <div class="blok checker" style="height:${h}px"><span>${idx+1}</span></div></div>`;
+      }).join("")}</div></div>`;
+  }
+  html+=`<div class="card">
+    <h2 class="card-title">Tussenstand ${esc(sp.name)}</h2>
+    ${st.length===0?`<div class="muted">Nog geen potjes gereden in deze sprint.</div>`:""}
+    ${st.map((s,i)=>`<div class="row">
+      <span class="rank ${i===0?"top":""}">${i+1}</span>
+      <span class="dot" style="background:${s.color}"></span>
+      <span class="name">${esc(s.name)}</span>
+      <span class="badge ${s.eligible?"ok":"no"}">${s.races} ${s.races===1?"potje":"potjes"}${s.eligible?"":` · nog ${MIN_RACES-s.races}`}</span>
+      <span class="pts">${fmtPts(s.points)}</span>
+    </div>`).join("")}
+    <div class="muted small" style="margin-top:10px">Alleen coureurs met minimaal ${MIN_RACES} potjes kunnen de sprint winnen.</div>
+  </div>`;
+  html+=`<div class="card">
+    <h2 class="card-title">Gereden potjes (${races.length})</h2>
+    ${[...races].reverse().map(r=>`<div class="row" style="font-size:14px">
+      <span class="muted" style="width:50px;flex:none">${fmtDate(r.date)}</span>
+      <span class="name" style="font-weight:500;white-space:normal">${
+        [...r.results].sort((a,b)=>a.rank-b.rank)
+          .map((res,j)=>`${j===0?"🥇 ":""}${esc(res.name)}${j===0?"":` (${res.rank}e)`}`).join(" · ")
+      }${r.enteredBy?`<span class="muted small"> · door ${esc(r.enteredBy)}</span>`:""}</span></div>`).join("")}
+    ${races.length?`<button class="btn ghost sm" style="margin-top:10px" onclick="deleteLastRace()">Laatste potje verwijderen</button>`:""}
+  </div>`;
+  html+=`<div class="card accent">
+    <h2 class="card-title">Sprint afsluiten</h2>
+    <p class="muted" style="font-size:14px;margin:0 0 12px">Sluit de sprint af na 2 weken. De coureur met de meeste punten en minimaal ${MIN_RACES} potjes wint en krijgt een sprintzege in het jaarklassement.</p>
+    <button class="btn ghost" onclick="closeSprint()">🏁 Sprint afsluiten…</button>
+  </div>`;
+  return html;
+}
+
+function viewSeizoen(){
+  const ys=yearStandings();
+  const closed=S.sprints.filter(s=>s.status==="closed");
+  let html=`<div class="card">
+    <h2 class="card-title">Jaarklassement ${new Date().getFullYear()} · sprintzeges</h2>
+    ${ys.length===0?`<div class="muted">Nog geen resultaten dit jaar.</div>`:""}
+    ${ys.map((p,i)=>`<div class="row">
+      <span class="rank ${i===0?"top":""}">${i+1}</span>
+      <span class="dot" style="background:${p.color}"></span>
+      <span class="name">${esc(p.emoji)} ${esc(p.name)}</span>
+      <span class="muted small">${fmtPts(p.points)} pnt · ${p.races} potjes</span>
+      <span class="pts">${p.wins===0?"—":"🏆".repeat(Math.min(p.wins,5))+(p.wins>5?` ×${p.wins}`:"")}</span>
+    </div>`).join("")}
+  </div>`;
+  html+=`<div class="card">
+    <h2 class="card-title">Afgesloten sprints</h2>
+    ${closed.length===0?`<div class="muted">Nog geen sprints afgesloten.</div>`:""}
+    ${[...closed].reverse().map(s=>{
+      const names=(s.winnerIds||[]).map(id=>byId(id)?.name||s.finalStandings?.find(f=>f.playerId===id)?.name).filter(Boolean);
+      return `<div class="row" style="font-size:14px">
+        <span class="name">${esc(s.name)}</span>
+        <span class="muted small">${fmtDate(s.startDate)} – ${fmtDate(s.endDate)}</span>
+        <span class="pts" style="min-width:auto">🏆 ${esc(names.length?names.join(" & "):"geen winnaar")}</span>
+      </div>`;}).join("")}
+  </div>`;
+  html+=`<div class="card">
+    <h2 class="card-title">Beheer</h2>
+    <div class="settingsrow"><span class="lbl muted">Ingelogd als <b style="color:var(--wit)">${esc(user?.name||"")}</b></span>
+      <button class="btn ghost sm" onclick="switchUser()">Naam wisselen</button></div>
+    <div class="settingsrow"><span class="lbl muted">Dit toestel uitloggen (code opnieuw nodig)</span>
+      <button class="btn ghost sm" onclick="logout()">Uitloggen</button></div>
+    <hr class="thin">
+    <div class="settingsrow"><span class="lbl muted">Backup van alle data downloaden</span>
+      <button class="btn ghost sm" onclick="exportData()">Exporteren</button></div>
+    ${S.players.length?`<hr class="thin"><div class="muted small" style="margin-bottom:6px">Coureur verwijderen:</div>
+      <div class="chips">${S.players.map(p=>`<button class="chip" onclick="removePlayer('${p.id}')">✕ ${esc(p.name)}</button>`).join("")}</div>`:""}
+    <div class="muted small" style="margin-top:12px">Alle data staat live in de cloud en is direct zichtbaar op alle toestellen met de toegangscode.</div>
+  </div>`;
+  return html;
+}
+
+function viewNieuws(){
+  if(!S.news.length) return `<div class="card empty">
+    <div class="big">🗞️</div>
+    <p>Nog geen nieuws. Na elk ingevoerd potje verschijnt hier automatisch een vers paddock-artikel van Bobomblast Nieuws.</p></div>`;
+  return S.news.map(a=>`<article class="card news">
+    <div class="src">BOBOMBLAST NIEUWS · ${esc((a.sprintName||"").toUpperCase())} · ${fmtDate(a.date)}</div>
+    <h2>${esc(a.title)}</h2>
+    <p class="lead">${esc(a.lead)}</p>
+    <p class="body">${esc(a.body)}</p>
+    ${a.enteredBy?`<div class="byline">Uitslag aangeleverd vanaf het circuit door ${esc(a.enteredBy)}</div>`:""}
+  </article>`).join("");
+}
+
+/* ---------- start ---------- */
+async function init(){
+  render(); // loading
+  try{user=JSON.parse(localStorage.getItem(USER_KEY)||"null");}catch(e){user=null;}
+  if(CONFIG.SUPABASE_URL.startsWith("PLAK-")||CONFIG.SUPABASE_ANON_KEY.startsWith("PLAK-")){
+    screen="setup"; render(); return;
+  }
+  sb=window.supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_ANON_KEY);
+  loadCache();
+  try{await fetchAll();}catch(e){console.error("Eerste fetch mislukt, val terug op cache",e);}
+  subscribe();
+  const authed=localStorage.getItem(AUTH_KEY)==="ok";
+  screen=!authed?"gate":(!user?"name":"app");
+  render();
+}
+init();
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
